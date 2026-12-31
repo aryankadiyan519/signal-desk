@@ -1,0 +1,7 @@
+company,domain,signalType,signal,signalDate,signalLink,industry,about
+Acme Demo,acme.example,hiring,hiring 3 SDRs,5 days ago,https://acme.example/jobs,software,Acme Demo makes scheduling software for dentists.
+Acme Demo,acme.example,hiring,hiring 3 SDRs,5 days ago,https://acme.example/jobs,software,Acme Demo makes scheduling software for dentists.
+Globe Demo,globe.example,hiring,hiring 2 AEs,200 days ago,https://globe.example/jobs,software,Globe Demo makes travel software.
+Nova Demo,nova.example,job_change,appointed a new VP of Sales,20 days ago,https://nova.example/news,software,Nova Demo makes payroll software.
+Pixel Demo,pixel.example,keyword_post,posted about slow sales onboarding,3 days ago,,software,Pixel Demo makes design software.
+Brick Demo,brick.example,hiring,hiring 4 sales reps,8 days ago,https://brick.example/jobs,real estate or construction,Brick Demo builds family homes.

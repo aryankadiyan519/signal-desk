@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account ranking</title>
+<style>
+  :root { --ink:#13264a; --soft:#566a90; --blue:#1d4fa8; --red:#c4302b; --line:#d3deed; --desk:#e6edf6; --paper:#fff; --mute:#9aabc7;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--desk); color:var(--ink); font:16px/1.55 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif; }
+  a { color:var(--blue); }
+  :focus-visible { outline:3px solid #7aa5f0; outline-offset:2px; }
+  .band { background:var(--blue); color:#fff; padding-bottom:118px; }
+  header { max-width:1280px; margin:0 auto; padding:44px 32px 34px; display:flex; justify-content:space-between; align-items:flex-end; gap:24px; flex-wrap:wrap; }
+  h1 { font:500 clamp(38px,5vw,64px)/1.04 var(--serif); letter-spacing:-.022em; margin:0 0 14px; max-width:17ch; text-wrap:balance; }
+  header p { margin:0; color:#dbe6f8; max-width:80ch; }
+  header a { color:#fff; }
+
+  .scale { max-width:1216px; margin:-88px auto 40px; background:var(--paper); padding:22px 40px 30px; box-shadow:0 26px 50px -36px rgba(19,38,74,.8); }
+  .say { display:flex; justify-content:space-between; gap:4px 16px; flex-wrap:wrap; min-height:27px; }
+  .say span { color:var(--soft); }
+  .rule { position:relative; height:128px; margin:4px 14px 0; border-bottom:2px solid var(--ink); }
+  .rule::after { content:""; position:absolute; inset:auto 0 -9px; height:8px; background:repeating-linear-gradient(90deg,#8fa1c0 0 1px,transparent 1px 10%); border-right:1px solid #8fa1c0; }
+  .pin { position:absolute; bottom:0; width:42px; height:46px; margin-left:-21px; padding:0; border:4px dotted var(--paper); background:var(--blue); outline:1px solid #cdd9ea; color:#fff; font:500 18px/1 var(--serif); cursor:pointer; transition:background .2s, transform .2s; }
+  .pin.low { background:#7388ad; } .pin:hover, .pin.on { transform:translateY(-6px) rotate(-3deg); z-index:3; } .pin.on { outline:3px solid var(--ink); }
+  .ends { display:flex; justify-content:space-between; margin:13px 0 0; font-size:14px; color:var(--soft); }
+  #pass { position:absolute; left:-11px; bottom:-10px; width:calc(100% + 22px); height:138px; margin:0; appearance:none; -webkit-appearance:none; background:none; pointer-events:none; z-index:4; }
+  #pass::-webkit-slider-runnable-track { height:138px; background:none; }
+  #pass::-webkit-slider-thumb { -webkit-appearance:none; pointer-events:auto; width:22px; height:138px; cursor:ew-resize; border:0; border-radius:0; background:radial-gradient(circle at 11px 10px,var(--red) 9px,transparent 9.5px),linear-gradient(var(--red),var(--red)) center / 3px 100% no-repeat; }
+  #pass::-moz-range-thumb { pointer-events:auto; width:22px; height:138px; cursor:ew-resize; border:0; border-radius:0; background:radial-gradient(circle at 11px 10px,var(--red) 9px,transparent 9.5px),linear-gradient(var(--red),var(--red)) center / 3px 100% no-repeat; }
+  .undo { font:inherit; font-weight:600; border:0; background:none; color:var(--blue); text-decoration:underline; cursor:pointer; padding:0; }
+  .links { display:flex; gap:22px; font-weight:600; }
+  .desk { max-width:1280px; margin:0 auto; padding:0 32px 80px; display:grid; grid-template-columns:minmax(300px,400px) minmax(0,1fr); gap:32px; align-items:start; }
+
+  .row { display:grid; grid-template-columns:34px minmax(0,1fr) auto; gap:4px 10px; width:100%; text-align:left; font:inherit; color:inherit; cursor:pointer; background:none; border:0; border-bottom:1px solid #cbd7e8; padding:15px 14px 16px; }
+  .row:hover { background:#dbe5f2; }
+  .row[aria-current=true] { background:var(--paper); }
+  .rank { font:400 19px/1.3 var(--serif); color:var(--soft); font-variant-numeric:lining-nums; }
+  .name { font-weight:600; font-size:17px; overflow-wrap:anywhere; }
+  .num { font:500 25px/1 var(--serif); font-variant-numeric:lining-nums tabular-nums; }
+  .why { grid-column:2 / -1; font-size:14px; color:var(--soft); }
+  .track { grid-column:2 / -1; position:relative; height:5px; background:#c9d6e8; margin-top:7px; }
+  .fill { position:absolute; inset:0 auto 0 0; background:var(--blue); }
+  .tick { position:absolute; top:-4px; bottom:-4px; width:2px; background:var(--red); }
+  .low .fill { background:var(--mute); }
+  .low .num, .none .name { color:var(--soft); }
+  .cut { display:flex; align-items:center; gap:12px; margin:16px 0; color:var(--red); font-weight:600; font-size:14px; }
+  .cut::before, .cut::after { content:""; flex:1; border-top:2px dashed var(--red); opacity:.55; }
+  .crm { padding:0 14px 18px; border-bottom:1px solid #cbd7e8; } .crm p { margin:0 0 10px; color:var(--soft); font-size:15px; } .crm p:last-child { margin:0; }
+  .hub { margin-top:16px; display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; } .hub:empty { display:none; } .hub a { font-weight:600; }
+  .problem, .crm .problem { color:var(--red); font-size:15px; flex-basis:100%; margin:0; }
+  .copy:disabled { opacity:.6; cursor:default; } .inhub { display:block; color:#1c6b45; font-weight:600; }
+  .group { margin:26px 14px 4px; font-size:14px; font-weight:600; color:var(--soft); }
+
+  .sheet { background:var(--paper); position:sticky; top:24px; padding:44px 48px 48px; box-shadow:0 24px 50px -34px rgba(19,38,74,.55); }
+  .sheet::before { content:""; position:absolute; inset:0 0 auto; height:8px; background:repeating-linear-gradient(-45deg,var(--red) 0 14px,#fff 14px 28px,var(--blue) 28px 42px,#fff 42px 56px); }
+  .top { display:flex; justify-content:space-between; gap:28px; align-items:flex-start; }
+  h2 { font:500 38px/1.1 var(--serif); letter-spacing:-.01em; margin:0 0 10px; overflow-wrap:anywhere; }
+  h3 { font:500 23px/1.2 var(--serif); margin:40px 0 12px; }
+  .about { color:var(--soft); margin:0 0 6px; max-width:56ch; }
+  .stamp { flex:none; width:128px; padding:9px; background:radial-gradient(circle at 6px 6px,transparent 3.6px,#dfe8f4 4px) -6px -6px / 12px 12px; filter:drop-shadow(0 1px 1px rgba(19,38,74,.28)); transform:rotate(2deg); }
+  .stamp div { background:var(--blue); color:#fff; text-align:center; padding:17px 6px 13px; }
+  .stamp b { display:block; font:500 54px/1 var(--serif); font-variant-numeric:lining-nums; }
+  .stamp span { font-size:14px; }
+  .stamp.low div { background:#7388ad; }
+  .stampbox { position:relative; flex:none; }
+  .mark { position:absolute; width:118px; left:-46px; top:104px; color:var(--ink); opacity:.85; pointer-events:none; }
+  .fresh .stamp { animation:stick .38s cubic-bezier(.2,.9,.3,1.25); } .fresh .mark { animation:thump .3s .26s cubic-bezier(.3,0,.2,1) backwards; }
+  @keyframes stick { from { transform:translateY(-26px) rotate(-10deg) scale(1.12); opacity:0; } }
+  @keyframes thump { from { transform:scale(1.7); opacity:0; } }
+  @media (prefers-reduced-motion:reduce) { .fresh .stamp, .fresh .mark { animation:none; } .pin { transition:none; } }
+  .state { display:inline-block; margin-top:8px; font-weight:600; }
+  .state.good { color:#1c6b45; } .state.warn { color:var(--red); } .state.off { color:var(--soft); }
+
+  dl { display:grid; grid-template-columns:auto 1fr; gap:7px 22px; margin:0; }
+  dt { color:var(--soft); } dd { margin:0; overflow-wrap:anywhere; }
+  .person { font-size:19px; font-weight:600; }
+  .m { padding:13px 0; border-top:1px solid var(--line); display:grid; grid-template-columns:minmax(0,1fr) 130px 78px; gap:2px 20px; align-items:center; }
+  .m strong { font-weight:600; }
+  .m .level, .m .from { grid-column:1; font-size:15px; }
+  .m .from { color:var(--soft); font-size:14px; }
+  .bar { height:7px; background:#e2eaf5; grid-column:2; grid-row:1; } .bar i { display:block; height:100%; background:var(--blue); }
+  .pts { grid-column:3; grid-row:1; text-align:right; font-variant-numeric:tabular-nums; }
+  .minus .pts { color:var(--red); font-weight:600; }
+  .email { border-left:3px solid var(--blue); padding:2px 0 2px 24px; }
+  .email .subject { font-weight:600; margin:0 0 10px; }
+  .email .body { font:19px/1.6 var(--serif); margin:0; max-width:58ch; white-space:pre-wrap; }
+  .buttons { display:flex; gap:12px; flex-wrap:wrap; margin-top:20px; }
+  .copy { font:inherit; font-weight:600; cursor:pointer; color:#fff; background:var(--blue); border:1px solid var(--blue); border-radius:3px; padding:9px 18px; }
+  .copy.quiet { background:none; color:var(--blue); }
+  @media (max-width:900px) { .scale { margin:-88px 20px 30px; padding:18px 18px 24px; } .pin { width:34px; height:38px; margin-left:-17px; font-size:15px; } .mark { width:88px; left:-34px; top:78px; } .desk { grid-template-columns:1fr; } .sheet { position:relative; top:0; padding:34px 22px; } header { padding:32px 20px 18px; } .desk { padding:0 20px 60px; } h1 { font-size:36px; } h2 { font-size:29px; } .stamp { width:98px; } .stamp b { font-size:38px; } .m { grid-template-columns:minmax(0,1fr) 66px; } .bar { display:none; } .pts { grid-column:2; } }
+  @media print { body { background:#fff; } .sheet { box-shadow:none; position:static; } .buttons,.hub,.crm,.links,.scale { display:none; } }
+</style>
+</head>
+<body>
+<div class="band"><header>
+  <div><h1 id="title">Account ranking</h1><p id="offer"></p><p id="lead"></p></div>
+  <nav class="links"><a href="results.docx" download>Word document</a><a href="/" id="home" hidden>New search</a></nav>
+</header></div>
+<div class="scale" id="scale" hidden>
+  <div class="say" role="status"><strong id="say"></strong><span id="sayMore"></span></div>
+  <div class="rule" id="rule"><input type="range" id="pass" aria-label="Passing score"></div>
+  <div class="ends"><span>0</span><span id="most"></span></div>
+</div>
+<div class="desk"><div><div class="crm" id="crm" role="status" hidden></div><nav id="list" aria-label="Accounts, best first"></nav></div><main class="sheet" id="sheet" tabindex="-1" aria-live="polite"></main></div>
+<script>
+const run = "DATA_GOES_HERE";
+const $ = (id) => document.getElementById(id);
+const el = (tag, className, text) => { const e = document.createElement(tag); if (className) e.className = className; if (text != null) e.textContent = text; return e; };
+const { accounts, scoring, date, offer } = run;
+const original = scoring?.minScore ?? 0;
+let line = original, current = 0;
+const max = scoring?.max ?? 100;
+const scored = accounts.filter((a) => a.score != null), ready = accounts.filter((a) => a.stage === "READY").length;
+const width = (n, of) => `${Math.max(0, Math.min(100, (n / of) * 100))}%`;
+
+$("home").hidden = !location.protocol.startsWith("http");
+$("title").textContent = ready ? `${ready} ${ready === 1 ? "account is" : "accounts are"} worth a letter` : "No letters this time";
+// How many signals came in, and how few needed an email lookup
+const reached = accounts.filter((a) => a.draft).length, dropped = run.found - accounts.length, stopped = accounts.length - reached;
+$("lead").textContent = dropped >= 0
+  ? `${run.found} signals came in. ${[dropped && `${dropped} ${dropped === 1 ? "was" : "were"} old, repeated or incomplete`, stopped && `${stopped} didn't qualify`, `${reached} reached the email lookup and writing steps`].filter(Boolean).join(", ")}. ${date}.`
+  : `${accounts.length} accounts looked at on ${date}.`;
+$("offer").textContent = `Offer: ${offer}`;
+
+// HubSpot. Nothing is added until you click
+const hub = { ready: false, message: "", added: {}, busy: new Set(), failed: {} };
+const leads = accounts.filter((a) => a.canAdd), waiting = () => leads.filter((a) => !(a.id in hub.added));
+async function ask(url, body, onLine) {
+  const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ campaignId: run.campaignId, ...body }) });
+  if (!response.ok) throw new Error((await response.json()).error);
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader(); let rest = "";
+  for (;;) { const { value, done } = await reader.read(); if (done) return; const lines = (rest + value).split("\n"); rest = lines.pop(); lines.forEach((l) => onLine(JSON.parse(l))); }
+}
+function takeResult(r) {
+  if (r.id) { hub.busy.delete(r.id); if (r.added) { hub.added[r.id] = r.link; delete hub.failed[r.id]; } else hub.failed[r.id] = r.error; }
+  else if (r.error) hub.message = r.error;
+  drawHub();
+}
+async function addToHubspot(chosen) {
+  hub.message = ""; chosen.forEach((a) => { hub.busy.add(a.id); delete hub.failed[a.id]; }); drawHub();
+  try { await ask("/api/hubspot/add", { ids: chosen.map((a) => a.id) }, takeResult); }
+  catch (error) { hub.message = error instanceof TypeError ? "Signal Desk isn't running. Start it with npm start, then try again." : error.message; }
+  hub.busy.clear(); drawHub();
+}
+function drawHub() {
+  const left = waiting(), strip = $("crm"), box = $("hub"), a = accounts[current], busy = hub.busy.size, failed = Object.keys(hub.failed).length;
+  strip.hidden = false; strip.replaceChildren();
+  const say = (text, className = "") => strip.append(el("p", className, text));
+  const button = (label, chosen, quiet) => { const b = el("button", `copy ${quiet ? "quiet" : ""}`, label); b.type = "button"; b.disabled = busy > 0; b.onclick = () => addToHubspot(chosen); return b; };
+  if (!hub.ready) say(hub.message || "Checking HubSpot");
+  else if (!leads.length) say("Nothing to add to HubSpot this time");
+  else if (!left.length) say(leads.length === 1 ? "The account that passed is in HubSpot" : `All ${leads.length} accounts that passed are in HubSpot`);
+  else {
+    say(busy ? `Adding to HubSpot, ${busy} to go` : `${leads.length - left.length} of ${leads.length} in HubSpot`);
+    if (left.length > 1) strip.append(button(left.length === leads.length ? `Add all ${left.length} to HubSpot` : `Add the other ${left.length} to HubSpot`, left));
+    if (failed && !busy) say(`${failed} couldn't be added. Click ${failed === 1 ? "that company" : "each company"} to see why.`, "problem");
+  }
+  if (hub.ready && leads.some((a) => a.domain?.endsWith(".example"))) say("These are sample companies. HubSpot will show (sample) after their names.");
+  if (hub.ready && hub.message) say(hub.message, "problem");
+  if (box) {
+    box.replaceChildren();
+    if (a.id in hub.added) { const view = safeLink(hub.added[a.id], "View in HubSpot"); box.append(el("span", "state good", "In HubSpot")); if (view) box.append(view); }
+    else if (hub.ready && a.canAdd) { box.append(button(hub.busy.has(a.id) ? "Adding" : "Add to HubSpot", [a])); if (hub.failed[a.id]) box.append(el("p", "problem", hub.failed[a.id])); }
+  }
+  drawList();
+}
+async function startHub() {
+  if (!location.protocol.startsWith("http")) { hub.message = "To add accounts to HubSpot, open this dashboard from Signal Desk"; return drawHub(); }
+  try {
+    await ask("/api/hubspot/list", {}, (r) => { if ("connected" in r) { hub.ready = r.connected; hub.message = r.connected ? "" : r.demo ? "Demo mode doesn't use HubSpot" : "Connect HubSpot to add accounts from here"; } else takeResult(r); });
+  } catch { hub.message = "Couldn't check HubSpot. Refresh to try again."; }
+  drawHub();
+}
+
+function row(a, i) {
+  const b = el("button", `row ${a.score == null ? "none" : a.score < line ? "low" : ""}`); b.type = "button"; b.dataset.i = i;
+  b.append(el("span", "rank", a.score == null ? "" : i + 1), el("span", "name", a.company), el("span", "num", a.score ?? ""));
+  const why = el("span", "why", a.score == null && a.heldReason ? a.heldReason : a.signal); if (a.id in hub.added) why.append(el("span", "inhub", "In HubSpot")); b.append(why);
+  if (a.score != null) {
+    const track = el("span", "track"), fill = el("span", "fill"), tick = el("span", "tick");
+    fill.style.width = width(a.score, max); tick.style.left = width(line, max); track.append(fill, tick); b.append(track);
+  }
+  if (i === current) b.setAttribute("aria-current", "true");
+  b.onclick = () => show(i, true); return b;
+}
+function drawList() {
+  const focused = document.activeElement?.closest?.(".row")?.dataset.i;
+  let cutDone = false, groupDone = false; $("list").replaceChildren();
+  accounts.forEach((a, i) => {
+    if (scoring && !cutDone && a.score != null && a.score < line) { $("list").append(el("div", "cut", `${line} points needed`)); cutDone = true; }
+    if (!groupDone && a.score == null) { if (scoring) $("list").append(el("p", "group", "Ruled out before scoring")); groupDone = true; }
+    $("list").append(row(a, i));
+  });
+  if (focused != null) document.querySelector(`.row[data-i="${focused}"]`)?.focus();
+}
+
+// Every scored account on one scale, with a passing line you can drag
+function drawScale() {
+  if (!scoring || !scored.length) return drawList();
+  $("scale").hidden = false; $("most").textContent = max;
+  const pass = $("pass"), stack = {}; pass.min = 0; pass.max = max; pass.value = line;
+  for (const a of scored) {
+    const slot = Math.round((Math.max(0, a.score) / max) * 24), level = (stack[slot] = (stack[slot] ?? -1) + 1);
+    const pin = el("button", "pin", a.score); pin.type = "button"; pin.dataset.i = accounts.indexOf(a); pin.title = a.company; pin.setAttribute("aria-label", `${a.company}, ${a.score} points`);
+    pin.style.left = width(a.score, max); pin.style.bottom = `${Math.min(level, 2) * 34}px`; pin.style.zIndex = 3 - Math.min(level, 2);
+    pin.onclick = () => show(Number(pin.dataset.i), true); $("rule").append(pin);
+  }
+  pass.oninput = () => { line = Number(pass.value); update(); };
+  update();
+}
+function update() {
+  $("say").textContent = `${scored.filter((a) => a.score >= line).length} of ${scored.length} pass at ${line} points`;
+  document.querySelectorAll(".pin").forEach((p) => p.classList.toggle("low", accounts[p.dataset.i].score < line));
+  if (line === original) $("sayMore").textContent = "Drag the red line to try a different passing score";
+  else {
+    const back = el("button", "undo", `Back to ${original}`); back.type = "button"; back.onclick = () => { line = original; $("pass").value = line; update(); };
+    $("sayMore").replaceChildren("Just a preview. Run it again with this score to write to them. ", back);
+  }
+  drawList();
+}
+
+function copyButton(label, text, quiet) {
+  const b = el("button", `copy ${quiet ? "quiet" : ""}`, label); b.type = "button";
+  b.onclick = async () => { try { await navigator.clipboard.writeText(text); b.textContent = "Copied"; } catch { b.textContent = "Couldn't copy"; } setTimeout(() => (b.textContent = label), 1500); };
+  return b;
+}
+function safeLink(url, text) { if (!/^https?:\/\//.test(url ?? "")) return null; const a = el("a", "", text); a.href = url; a.target = "_blank"; a.rel = "noreferrer"; return a; }
+
+function show(i, moved) {
+  const a = accounts[i], sheet = $("sheet"); if (!a) return;
+  current = i; document.querySelectorAll(".pin").forEach((p) => p.classList.toggle("on", p.dataset.i === String(i)));
+  document.querySelectorAll(".row").forEach((r) => r.setAttribute("aria-current", r.dataset.i === String(i)));
+  sheet.replaceChildren();
+  const top = el("div", "top"), who = el("div");
+  who.append(el("h2", "", a.company)); if (a.aboutCompany) who.append(el("p", "about", a.aboutCompany));
+  who.append(el("span", `state ${a.stage === "READY" ? "good" : a.stage === "HELD" ? "warn" : "off"}`, a.heldReason ? `${a.status}: ${a.heldReason}` : a.status)); const hubBox = el("div", "hub"); hubBox.id = "hub"; who.append(hubBox); top.append(who);
+  if (a.score != null) { const stamp = el("div", `stamp ${a.score < original ? "low" : ""}`), face = el("div"); face.append(el("b", "", a.score), el("span", "", `of ${a.maxScore}`)); stamp.append(face);
+    const box = el("div", "stampbox fresh"); box.append(stamp);
+    if (a.stage === "READY") box.insertAdjacentHTML("beforeend", '<svg class="mark" viewBox="0 0 118 70" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="82" cy="35" r="32"/><circle cx="82" cy="35" r="24"/><path d="M2 20q7-6 14 0t14 0 14 0M2 30q7-6 14 0t14 0 14 0M2 40q7-6 14 0t14 0 14 0M2 50q7-6 14 0t14 0 14 0"/><path d="M71 35l8 8 15-16" stroke-width="4"/></svg>');
+    top.append(box);
+  }
+  sheet.append(top); drawHub();
+
+  sheet.append(el("h3", "", "Contact"));
+  const dl = el("dl"), add = (name, value) => { if (!value) return; const dd = el("dd"); dd.append(value); dl.append(el("dt", "", name), dd); };
+  if (a.contact) add("Name", el("span", "person", a.contact));
+  add("Role", a.title);
+  if (/^[^\s@]+@[^\s@]+$/.test(a.email ?? "")) { const m = el("a", "", a.email); m.href = `mailto:${a.email}`; add("Work email", m); }
+  else add("Work email", a.stage === "BELOW" || a.stage === "SKIPPED" ? "Not looked up, because this account didn't qualify" : "Not found");
+  add("LinkedIn", safeLink(a.contactLink, "Open profile"));
+  const why = el("span", "", `${a.signal}, ${a.signalDate} `); const source = safeLink(a.signalLink, "See source"); if (source) why.append(source); add("Why now", why);
+  sheet.append(dl);
+
+  if (a.matrix) {
+    sheet.append(el("h3", "", "How it scored"));
+    for (const m of a.matrix) {
+      const box = el("div", `m ${m.points < 0 ? "minus" : ""}`), bar = el("div", "bar"), fill = el("i"); fill.style.width = m.max ? width(m.points, m.max) : "0"; bar.append(fill);
+      box.append(el("strong", "", m.name), bar, el("span", "pts", m.max ? `${m.points} of ${m.max}` : m.points), el("span", "level", m.level), el("span", "from", m.evidence ? `Based on: ${m.evidence}` : "Nothing found, so no points")); sheet.append(box);
+    }
+  }
+  if (a.draft) {
+    sheet.append(el("h3", "", a.stage === "READY" ? "Email" : "Email, not approved"));
+    const mail = el("div", "email"); mail.append(el("p", "subject", a.subject), el("p", "body", a.draft)); sheet.append(mail);
+    const buttons = el("div", "buttons"); buttons.append(copyButton("Copy email", a.draft), copyButton("Copy subject", a.subject, true)); sheet.append(buttons);
+  }
+  if (moved && matchMedia("(max-width:900px)").matches) sheet.scrollIntoView();
+}
+$("list").onkeydown = (e) => { const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (!step) return; const rows = [...document.querySelectorAll(".row")], next = rows[rows.indexOf(document.activeElement) + step]; if (next) { e.preventDefault(); next.focus(); show(Number(next.dataset.i)); } };
+drawScale();
+if (accounts.length) show(0); else $("sheet").append(el("p", "", "No accounts came through. Check the signals or widen the ICP."));
+startHub();
+</script>
+</body>
+</html>

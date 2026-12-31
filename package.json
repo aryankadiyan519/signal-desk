@@ -1,0 +1,1 @@
+{"type":"module","dependencies":{"csv-parse":"^7.0.3","docx":"^9.19.0","mammoth":"^1.13.1","openai":"^7.82.1","unpdf":"^3.1.0"},"scripts":{"demo":"node demo.js","test":"node --test","safety":"node safety.js","start":"node --no-warnings --env-file=.env server.js","demo:page":"DEMO=1 node --no-warnings server.js"}}

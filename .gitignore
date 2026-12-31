@@ -1,0 +1,9 @@
+.env
+node_modules
+*.db
+*-cache.json
+campaign.json
+signals.private.csv
+.DS_Store
+runs/
+*-signals.csv

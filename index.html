@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Signal Desk</title>
+<style>
+  :root { --ink:#13264a; --soft:#50638a; --blue:#1d4fa8; --deep:#173f8a; --red:#c4302b; --line:#c3d0e4; --desk:#e6edf6; --paper:#fff; --ok:#1c6b45; --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--desk); color:var(--ink); font:16px/1.55 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif; }
+  [hidden] { display:none !important; }
+  .band { background:var(--blue); color:#fff; padding:30px 24px 190px; position:relative; overflow:hidden; }
+  .band > div, main { max-width:1180px; margin:0 auto; position:relative; }
+  .band > div { max-width:1132px; }
+  .bar { display:flex; justify-content:space-between; gap:20px; flex-wrap:wrap; }
+  .bar strong { font-size:18px; }
+  #account { margin:0; color:#d5e2f8; font-size:15px; }
+  h1 { font:500 clamp(40px,6.4vw,78px)/1.02 var(--serif); letter-spacing:-.025em; margin:64px 0 18px; max-width:12ch; text-wrap:balance; }
+  .band p.lead { font-size:19px; max-width:50ch; margin:0; color:#e6eefb; }
+  .route { position:absolute; right:3vw; top:70px; width:min(560px,46vw); pointer-events:none; }
+  main { padding:0 24px 96px; }
+  h2 { font:500 clamp(30px,3.6vw,42px)/1.12 var(--serif); letter-spacing:-.015em; margin:0 0 8px; }
+  h2:focus { outline:none; }
+  h3 { font-size:17px; margin:0 0 4px; }
+  p { margin:0 0 12px; max-width:68ch; }
+  a { color:var(--blue); }
+  .soft { color:var(--soft); }
+
+  .envelope { margin-top:-140px; padding:14px; background:repeating-linear-gradient(-45deg, var(--red) 0 16px, var(--paper) 16px 32px, var(--blue) 32px 48px, var(--paper) 48px 64px); background-size:90.51px 90.51px; box-shadow:0 34px 60px -38px rgba(19,38,74,.8); }
+  .envelope.busy { animation:roll 1s linear infinite; }
+  @keyframes roll { to { background-position:90.51px 0; } }
+  .inside { background:var(--paper); display:grid; grid-template-columns:repeat(3,1fr); }
+  .side { padding:30px 28px 28px; min-width:0; position:relative; }
+  .side + .side { border-left:1px solid var(--line); }
+  .side h2 { font-size:38px; }
+  label { display:block; font-weight:600; margin-bottom:6px; }
+  textarea, input[type=text], input[type=number], select { width:100%; font:inherit; color:inherit; background:var(--paper); border:1px solid #8597b8; border-radius:3px; padding:9px 11px; }
+  textarea { height:194px; resize:vertical; border:0; border-radius:0; padding:0 2px; line-height:32px; background:repeating-linear-gradient(transparent 0 31px, #cfdaeb 31px 32px) local; }
+  textarea::placeholder { color:#6d7d9c; }
+  :focus-visible { outline:3px solid #7aa5f0; outline-offset:2px; }
+  .files { margin-top:18px; border:1px dashed #8597b8; padding:12px 14px; }
+  .files label { font-weight:500; font-size:15px; }
+  .files.over { background:#eef4fd; border-style:solid; }
+  .files input { font:inherit; font-size:14px; color:transparent; max-width:100%; }
+  .files input::file-selector-button { font:inherit; color:var(--blue); background:var(--paper); border:1px solid var(--blue); border-radius:3px; padding:6px 12px; cursor:pointer; }
+  .files ul { list-style:none; margin:8px 0 0; padding:0; }
+  .files li { display:flex; justify-content:space-between; gap:12px; overflow-wrap:anywhere; }
+  .slot { position:absolute; right:18px; top:10px; width:68px; height:68px; border:2px dashed #a9b9d4; color:var(--soft); display:grid; place-items:center; text-align:center; font-size:12px; line-height:1.2; padding:2px; transition:background .25s, color .25s, transform .25s; }
+  .slot.on { background:var(--blue); color:#fff; border:5px dotted var(--paper); outline:1px solid #cdd9ea; transform:rotate(4deg); font-weight:600; }
+  .side:last-child label:first-of-type { max-width:none; }
+
+  button { font:inherit; font-weight:600; cursor:pointer; border-radius:3px; padding:12px 22px; border:1px solid var(--blue); background:var(--blue); color:#fff; }
+  button:hover { background:var(--deep); }
+  button.big { font-size:18px; padding:14px 28px; }
+  button.quiet { background:none; color:var(--blue); } button.quiet:hover { background:#dce7f7; }
+  button.link, button.link:hover { border:0; padding:0; background:none; color:var(--blue); text-decoration:underline; font-weight:500; }
+  button:disabled { opacity:.55; cursor:default; }
+  .actions { display:flex; flex-wrap:wrap; gap:14px 18px; align-items:center; margin-top:24px; }
+  .error { background:#fff; border-left:5px solid var(--red); padding:12px 16px; margin-top:18px; white-space:pre-wrap; }
+
+  section { margin-top:84px; }
+  .split { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:30px; align-items:start; margin-top:22px; }
+  [role=tablist] { display:flex; gap:4px; }
+  [role=tab] { background:#d3dfef; color:var(--ink); border:0; border-radius:3px 3px 0 0; padding:12px 22px; }
+  [role=tab]:hover { background:#c6d5ea; }
+  [role=tab][aria-selected=true] { background:var(--paper); }
+  .sheet { background:var(--paper); padding:30px; }
+  .sheet > .part + .part { margin-top:26px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:18px 28px; }
+  .hint { font-size:14px; color:var(--soft); margin:3px 0 0; }
+  .fact { display:grid; grid-template-columns:22px 1fr; gap:10px; padding:12px 0; border-top:1px solid var(--line); font-weight:400; margin:0; }
+  .fact input, .check input { width:18px; height:18px; accent-color:var(--blue); }
+  .fact input { margin-top:3px; }
+  .plain { margin:6px 0 0; padding-left:20px; }
+  .crit { border-top:1px solid var(--line); padding:16px 0; }
+  .crit .head { display:flex; gap:12px; align-items:center; } .crit .head input { font-weight:600; }
+  .lvl { display:grid; grid-template-columns:1fr 86px 66px; gap:10px; margin:8px 0 0 22px; align-items:center; }
+  .bigline { display:flex; gap:12px; align-items:center; flex-wrap:wrap; font-weight:600; margin-top:18px; } .bigline input { width:92px; }
+  .check { display:flex; gap:9px; align-items:center; font-weight:400; margin:0; }
+
+  .beside { position:sticky; top:20px; display:grid; gap:20px; }
+  .sample { background:var(--paper); padding:24px 26px 28px; transform:rotate(.7deg); box-shadow:0 20px 36px -28px rgba(19,38,74,.75); border-top:7px solid var(--red); }
+  .sample p { font:18px/1.6 var(--serif); margin:12px 0 0; overflow-wrap:anywhere; }
+  .meter { background:var(--paper); padding:20px 24px 26px; }
+  .weights { display:flex; height:34px; margin-top:12px; gap:2px; }
+  .weights i { font-style:normal; font-size:13px; font-weight:600; color:#fff; display:grid; place-items:center; min-width:3px; overflow:hidden; }
+  .w0 { background:#1d4fa8; } .w1 { background:#13264a; } .w2 { background:#4a78c9; } .w3 { background:#5d6f94; }
+  .passline { position:relative; height:0; } .passline span { position:absolute; top:-41px; height:48px; width:3px; margin-left:-1px; background:var(--red); outline:2px solid var(--paper); transition:left .2s; }
+
+  .room { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:2px; background:#c8d5e8; border:2px solid #c8d5e8; margin-top:18px; }
+  .station { background:#f3f7fc; padding:16px 12px 12px; min-height:172px; transition:background .25s; }
+  .station.active { background:var(--paper); box-shadow:inset 0 5px 0 var(--blue); }
+  .station strong { display:block; font-size:15px; line-height:1.3; } .station small { color:var(--soft); font-size:13px; line-height:1.35; display:block; }
+  .bin { margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; align-content:flex-start; min-height:36px; }
+  .mini { max-width:100%; background:var(--paper); border:1px solid #b9c8df; border-left:6px solid var(--blue); padding:6px 9px; font-size:13px; font-weight:600; line-height:1.3; overflow-wrap:anywhere; box-shadow:0 5px 9px -6px rgba(19,38,74,.6); position:relative; z-index:1; }
+  .mini.again { border-left-color:var(--red); }
+  .trays { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; margin-top:20px; }
+  .tray { background:var(--paper); padding:16px 18px 18px; border-bottom:6px solid #a9b9d4; min-height:132px; }
+  .tray[data-stop=READY]:has(.mini) { border-color:var(--ok); } .tray[data-stop=HELD]:has(.mini) { border-color:var(--red); }
+  .tray b { font:500 32px/1 var(--serif); margin-right:8px; }
+  .done { background:var(--blue); color:#fff; padding:34px 36px; margin-top:26px; display:flex; justify-content:space-between; align-items:center; gap:24px; flex-wrap:wrap; }
+  .done p { margin:0; font:24px/1.35 var(--serif); max-width:22em; }
+  .done .actions { margin:0; }
+  .button { display:inline-block; font-weight:600; text-decoration:none; border-radius:3px; padding:14px 24px; background:#fff; color:var(--blue); border:1px solid #fff; } .button.quiet { background:none; color:#fff; }
+  details { margin-top:24px; } summary { cursor:pointer; font-weight:600; }
+  .log { font:13px/1.6 ui-monospace, Menlo, Consolas, monospace; background:var(--ink); color:#e4ecfa; padding:16px; height:220px; overflow:auto; white-space:pre-wrap; margin-top:12px; }
+  @media (max-width:960px) { .inside, .split { grid-template-columns:minmax(0,1fr); } .side + .side { border-left:0; border-top:1px solid var(--line); } .beside { position:static; } .route { display:none; } .room { grid-template-columns:repeat(3,minmax(0,1fr)); } .trays { grid-template-columns:1fr 1fr; } h1 { margin-top:40px; } }
+  @media (max-width:560px) { .grid { grid-template-columns:minmax(0,1fr); } .room { grid-template-columns:repeat(2,minmax(0,1fr)); } .sheet { padding:20px; } [role=tab] { padding:12px 14px; } .station { min-height:128px; } .lvl { grid-template-columns:minmax(0,1fr) 70px; margin-left:8px; } .done { padding:26px 22px; } }
+  @media (prefers-reduced-motion:reduce) { .envelope.busy { animation:none; } * { transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="band">
+  <svg class="route" viewBox="0 0 560 300" fill="none" aria-hidden="true">
+    <path d="M8 280C60 130 140 80 246 118" stroke="#fff" stroke-width="2.5" stroke-dasharray="2 11" stroke-linecap="round" opacity=".75"/>
+    <g stroke="#fff" stroke-width="2.5" transform="rotate(-9 452 140)"><circle cx="452" cy="140" r="74"/><circle cx="452" cy="140" r="57"/><path d="M262 110q14-10 28 0t28 0 28 0 28 0M262 130q14-10 28 0t28 0 28 0 28 0M262 150q14-10 28 0t28 0 28 0 28 0M262 170q14-10 28 0t28 0 28 0 28 0"/></g>
+    <g fill="#fff" font-family="Georgia,serif" font-size="23" text-anchor="middle" transform="rotate(-9 452 140)"><text x="452" y="136">Signal</text><text x="452" y="162">Desk</text></g>
+  </svg>
+  <div>
+    <div class="bar"><strong>Signal Desk</strong><p id="account"></p></div>
+    <h1>Who deserves a letter today?</h1>
+    <p class="lead">Every account gets a score. The good ones get a contact and an email worth reading. You decide what gets sent.</p>
+  </div>
+</div>
+<main>
+  <form id="brief">
+    <div class="envelope" id="envelope"><div class="inside">
+      <div class="side">
+        <h2>To</h2>
+        <label for="icpText">Who do you want to reach?</label>
+        <textarea id="icpText" placeholder="New sales leaders at US software companies with 20 to 200 people, especially ones hiring SDRs"></textarea>
+        <div class="files" data-files="icpFiles"><label for="icpFiles">Or add an ICP document</label><input type="file" id="icpFiles" multiple accept=".pdf,.docx,.txt,.md,.csv"><ul></ul></div>
+      </div>
+      <div class="side">
+        <h2>From</h2>
+        <label for="offerText">What do you offer?</label>
+        <textarea id="offerText" placeholder="We train new SDRs. In our 2025 pilot, new reps booked their first meeting in 9 days instead of 21"></textarea>
+        <div class="files" data-files="offerFiles"><label for="offerFiles">Or add a deck or case study</label><input type="file" id="offerFiles" multiple accept=".pdf,.docx,.txt,.md,.csv"><ul></ul></div>
+      </div>
+      <div class="side">
+        <div class="slot" id="slot"><span id="slotText"></span></div>
+        <h2>Score</h2>
+        <label for="scoringText">What makes an account worth it?</label>
+        <textarea id="scoringText" placeholder="Hiring SDRs 40, new sales leader 25. 20 to 200 people 30. Uses Salesforce 30. Needs 60 to pass"></textarea>
+        <div class="files" data-files="scoringFiles"><label for="scoringFiles">Or add a scoring model</label><input type="file" id="scoringFiles" multiple accept=".pdf,.docx,.txt,.md,.csv"><ul></ul></div>
+      </div>
+    </div></div>
+    <div class="actions"><button id="understand" class="big">Read everything</button><button type="button" class="link" id="example">Fill in an example</button><span class="soft">Your text and files go to OpenAI to be read.</span></div>
+    <div id="briefError" class="error" role="alert" hidden></div>
+  </form>
+
+  <section id="review" hidden>
+    <h2 tabindex="-1">Here's what it understood</h2>
+    <p>Change anything that's wrong. The example letter changes as you do.</p>
+    <div class="split">
+      <div>
+        <div role="tablist" aria-label="Settings">
+          <button type="button" role="tab" id="t1" data-tab="offer" aria-controls="tab-offer">Offer</button><button type="button" role="tab" id="t2" data-tab="people" aria-controls="tab-people">People</button><button type="button" role="tab" id="t3" data-tab="scoring" aria-controls="tab-scoring">Scoring</button>
+        </div>
+        <div class="sheet" id="tab-offer" role="tabpanel" aria-labelledby="t1">
+          <div class="part"><label for="offer">The sentence every email is built on</label><input type="text" id="offer"></div>
+          <div class="part"><h3>Facts the emails may use</h3><p id="noFacts" class="soft">None found. Emails will use your offer sentence only.</p><div id="facts"></div><p id="dropped" class="hint" hidden></p></div>
+          <div class="part" id="weak" hidden><h3>What a buyer might doubt</h3><ul class="plain"></ul></div>
+        </div>
+        <div class="sheet" id="tab-people" role="tabpanel" aria-labelledby="t2" hidden>
+          <div class="part" id="assumed" hidden><h3>Assumed, because you didn't say</h3><ul class="plain"></ul></div>
+          <div class="part grid" id="icpFields"></div>
+          <div class="actions"><button type="button" class="quiet" id="count">See how many match</button><span id="countResult" role="status"></span></div>
+        </div>
+        <div class="sheet" id="tab-scoring" role="tabpanel" aria-labelledby="t3" hidden>
+          <h3 id="scoreTitle">How accounts are scored</h3>
+          <p class="soft">A company gets one level from each group. If nothing shows which level fits, it gets no points.</p>
+          <div id="criteria"></div>
+          <button type="button" class="link" id="addCrit">Add something to score</button>
+          <div class="bigline"><label for="minScore" style="margin:0">Points needed to pass</label><input type="number" id="minScore" min="0"><span id="maxScore"></span></div>
+        </div>
+      </div>
+      <aside class="beside">
+        <div class="sample"><span class="soft">Example letter to <span id="exTo"></span></span>
+          <p><span id="exSignal"></span> <span id="exOffer"></span><span id="exProof"></span> Worth a quick chat?</p></div>
+        <div class="meter"><h3 id="passText"></h3><div class="weights" id="weights"></div><div class="passline"><span id="passMark"></span></div></div>
+      </aside>
+    </div>
+    <div class="actions" style="align-items:flex-end">
+      <div><label for="source">Where people come from</label><select id="source"></select></div>
+      <button type="button" id="run" class="big">Start sorting</button>
+    </div>
+    <label class="check" id="emailBox" style="margin-top:16px"><input type="checkbox" id="findEmails"> Look up work emails for accounts that pass. Clay estimates 3 credits each</label>
+    <div id="runError" class="error" role="alert" hidden></div>
+  </section>
+
+  <section id="work" hidden>
+    <h2 tabindex="-1" id="workTitle">Working</h2>
+    <p id="summary" role="status" class="soft"></p>
+    <p id="arrivals" style="font-weight:600;margin-top:16px"></p>
+    <div class="room"><div class="station" data-stop="crm"><strong>Customer check</strong><small>Already in HubSpot?</small><div class="bin"></div></div><div class="station" data-stop="research"><strong>Research</strong><small>Reads their website</small><div class="bin"></div></div><div class="station" data-stop="score"><strong>Scoring</strong><small>Adds up the points</small><div class="bin"></div></div><div class="station" data-stop="email"><strong>Find contact</strong><small>Only if they passed</small><div class="bin"></div></div><div class="station" data-stop="write"><strong>Writing</strong><small>Uses your facts only</small><div class="bin"></div></div><div class="station" data-stop="check"><strong>Fact check</strong><small>Sends back made-up claims</small><div class="bin"></div></div></div>
+    <div class="trays"><div class="tray" data-stop="READY"><b>0</b>ready to read<div class="bin"></div></div><div class="tray" data-stop="HELD"><b>0</b>need your edit<div class="bin"></div></div><div class="tray" data-stop="BELOW"><b>0</b>scored too low<div class="bin"></div></div><div class="tray" data-stop="SKIPPED"><b>0</b>ruled out<div class="bin"></div></div></div>
+    <div class="done" id="done" hidden><p id="doneText"></p><div class="actions"><a class="button" id="openDash" target="_blank">Open dashboard</a><a class="button quiet" id="openDoc">Download Word document</a></div></div>
+    <details id="logBox"><summary>Every step the agents took</summary><div class="log" id="log" tabindex="0"></div></details>
+  </section>
+
+  <section id="past" hidden><h2>Earlier runs</h2><ul class="plain"></ul></section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, props = {}) => Object.assign(document.createElement(tag), text == null ? {} : { textContent: text }, props);
+const files = { icpFiles: [], offerFiles: [], scoringFiles: [] };
+let state = { demo: false, free: false, clay: false, saved: 0 };
+let understood = null;
+
+// Every setting the person can change, and how it's shown
+const fields = [
+  ["titles", "Job titles", "list"], ["notTitles", "Skip titles containing", "list"],
+  ["countries", "Countries", "list", "Empty means anywhere"], ["startedWithinMonths", "Started the job within (months)", "number"],
+  ["industries", "Company type, checked on their website", "list", "software, agency or consulting, finance, healthcare, real estate or construction, retail, manufacturing, other"],
+  ["profileWords", "Words in their LinkedIn headline", "list", "Used on Clay's free plan"],
+  ["clayIndustries", "Industries in Clay", "list", "Paid Clay plan"], ["usesTools", "Software they must use", "list", "Paid Clay plan"],
+  ["min", "Fewest employees", "number", "Paid Clay plan"], ["max", "Most employees", "number", "Paid Clay plan"],
+  ["hiringFor", "Or companies hiring for", "list", "Paid Clay plan"], ["hiringText", "How the email says it", "text", "Paid Clay plan. Must follow: I saw you're"],
+];
+
+async function api(path, body) {
+  const response = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {});
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error);
+  return data;
+}
+function showError(id, message) { $(id).textContent = message ?? ""; $(id).hidden = !message; }
+function fillList(box, items) { box.hidden = !items.length; box.querySelector("ul").replaceChildren(...items.map((i) => el("li", i))); }
+function goTo(id) { $(id).hidden = false; $(id).querySelector("h2").focus({ preventScroll: true }); $(id).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+
+function toBase64(file) {
+  return new Promise((done, fail) => { const r = new FileReader(); r.onload = () => done(r.result.split(",")[1] ?? ""); r.onerror = () => fail(new Error(`${file.name} couldn't be read`)); r.readAsDataURL(file); });
+}
+for (const box of document.querySelectorAll(".files")) {
+  const key = box.dataset.files, input = box.querySelector("input"), list = box.querySelector("ul");
+  const draw = () => list.replaceChildren(...files[key].map((file, i) => {
+    const row = el("li"); row.append(el("span", file.name), el("button", "Remove", { type: "button", className: "link", onclick: () => { files[key].splice(i, 1); draw(); drawStamp(); } })); return row;
+  }));
+  const add = (chosen) => { for (const f of chosen) if (!files[key].some((x) => x.name === f.name)) files[key].push(f); input.value = ""; draw(); drawStamp(); };
+  input.onchange = () => add(input.files);
+  box.ondragover = (e) => { e.preventDefault(); box.classList.add("over"); };
+  box.ondragleave = () => box.classList.remove("over");
+  box.ondrop = (e) => { e.preventDefault(); box.classList.remove("over"); add(e.dataTransfer.files); };
+}
+
+$("brief").onsubmit = async (event) => {
+  event.preventDefault(); showError("briefError");
+  const button = $("understand"); button.disabled = true; button.textContent = "Reading"; $("envelope").classList.add("busy");
+  try {
+    const pack = (key) => Promise.all(files[key].map(async (f) => ({ name: f.name, data: await toBase64(f) })));
+    understood = await api("/api/understand", { icpText: $("icpText").value, offerText: $("offerText").value, icpFiles: await pack("icpFiles"), offerFiles: await pack("offerFiles"), scoringText: $("scoringText").value, scoringFiles: await pack("scoringFiles") });
+    drawReview(); goTo("review");
+  } catch (error) { showError("briefError", error.message); }
+  button.disabled = false; button.textContent = "Read everything"; $("envelope").classList.remove("busy");
+};
+
+function drawReview() {
+  const { icp, offer, facts, dropped, weakSpots, assumed } = understood;
+  $("offer").value = offer;
+  fillList($("weak"), weakSpots); fillList($("assumed"), assumed);
+  $("noFacts").hidden = facts.length > 0;
+  $("facts").replaceChildren(...facts.map(({ fact, quote, source }) => {
+    const row = el("label", null, { className: "fact" }), text = el("span");
+    text.append(el("span", fact), el("span", `From ${source}: "${quote}"`, { className: "hint", style: "display:block" }));
+    row.append(el("input", null, { type: "checkbox", checked: true, value: fact }), text); return row;
+  }));
+  $("dropped").hidden = !dropped.length;
+  $("dropped").textContent = dropped.length ? `Left out because the exact words or numbers weren't in your text: ${dropped.join(" ")}` : "";
+  const values = { ...icp, min: icp.employees.min, max: icp.employees.max, profileWords: icp.free.profileWords };
+  $("icpFields").replaceChildren(...fields.map(([key, name, type, hint]) => {
+    const box = el("div"), value = values[key];
+    box.append(el("label", name, { htmlFor: `f-${key}` }), el("input", null, { id: `f-${key}`, type: type === "number" ? "number" : "text", value: Array.isArray(value) ? value.join(", ") : value }));
+    if (hint) box.append(el("p", hint, { className: "hint" }));
+    box.hidden = state.clay && (state.free ? hint?.startsWith("Paid") : key === "profileWords");      // hide what this plan can't use
+    return box;
+  }));
+  $("countResult").textContent = "";
+  const { scoring } = understood;
+  $("scoreTitle").textContent = scoring.suggested ? "How accounts are scored (suggested, since you didn't add a model)" : "How accounts are scored";
+  $("criteria").replaceChildren(...scoring.criteria.map(criterion)); $("minScore").value = scoring.minScore; addUp(); drawPreview(); openTab("offer");
+}
+
+function level({ label = "", points = 0 } = {}) {
+  const row = el("div", null, { className: "lvl" });
+  row.append(el("input", null, { type: "text", value: label, ariaLabel: "Level" }), el("input", null, { type: "number", value: points, ariaLabel: "Points" }), el("button", "Remove", { type: "button", className: "link", onclick: () => { row.remove(); addUp(); } }));
+  return row;
+}
+function criterion({ name = "", levels = [{}, {}] } = {}) {
+  const box = el("div", null, { className: "crit" }), head = el("div", null, { className: "head" }), list = el("div");
+  head.append(el("input", null, { type: "text", value: name, ariaLabel: "What to score" }), el("button", "Remove", { type: "button", className: "link", onclick: () => { box.remove(); addUp(); } }));
+  list.append(...levels.map(level));
+  box.append(head, list, el("button", "Add a level", { type: "button", className: "link", style: "margin:8px 0 0 24px", onclick: () => list.append(level()) })); return box;
+}
+function readScoring() {
+  const criteria = [...document.querySelectorAll(".crit")].map((box) => ({
+    name: box.querySelector(".head input").value.trim(),
+    levels: [...box.querySelectorAll(".lvl")].map((row) => { const [label, points] = row.querySelectorAll("input"); return { label: label.value.trim(), points: Number(points.value) || 0 }; }).filter((l) => l.label),
+  })).filter((c) => c.name && c.levels.length);
+  return { criteria, minScore: Number($("minScore").value) || 0 };
+}
+function addUp() {
+  const { criteria, minScore } = readScoring(), tops = criteria.map((c) => Math.max(0, ...c.levels.map((l) => l.points))), max = tops.reduce((a, b) => a + b, 0);
+  $("maxScore").textContent = `out of ${max}`;
+  $("weights").replaceChildren(...criteria.flatMap((c, i) => tops[i] ? [el("i", tops[i] / max > 0.09 ? String(tops[i]) : "", { title: `${c.name}: up to ${tops[i]}`, className: `w${i % 4}`, style: `flex:${tops[i]}` })] : []));
+  $("passMark").style.left = `${max ? Math.min(100, Math.max(0, (minScore / max) * 100)) : 0}%`;
+  $("passText").textContent = max ? `Pass at ${minScore} of ${max}` : "Add points to see the total";
+}
+$("criteria").oninput = addUp; $("minScore").oninput = addUp;
+$("addCrit").onclick = () => { const box = criterion(); $("criteria").append(box); box.querySelector("input").focus(); };
+
+function readIcp() {
+  const get = (key) => $(`f-${key}`).value.trim();
+  const list = (key) => get(key).split(",").map((v) => v.trim()).filter(Boolean);
+  const hiringFor = list("hiringFor"), hiringText = get("hiringText");
+  return {
+    titles: list("titles"), notTitles: list("notTitles"), countries: list("countries"), industries: list("industries").map((i) => i.toLowerCase()),
+    clayIndustries: list("clayIndustries"), usesTools: list("usesTools"), startedWithinMonths: Number(get("startedWithinMonths")) || 3,
+    employees: { min: Number(get("min")) || 1, max: Number(get("max")) || 1000000 },
+    hiringFor, hiringText, signals: hiringFor.length && hiringText ? ["new_leader", "hiring"] : ["new_leader"],
+    free: { perPull: 5, profileWords: list("profileWords") },
+  };
+}
+
+$("count").onclick = async () => {
+  $("count").disabled = true; $("countResult").textContent = "Counting";
+  try {
+    const { leaders, hiring } = await api("/api/count", { icp: readIcp() });
+    $("countResult").textContent = `About ${leaders.toLocaleString()} people started a matching job recently.${hiring == null ? "" : ` About ${hiring.toLocaleString()} companies are hiring.`}`;
+  } catch (error) { $("countResult").textContent = error.message; }
+  $("count").disabled = false;
+};
+
+$("run").onclick = async () => {
+  showError("runError"); $("run").disabled = true;
+  $("log").textContent = ""; $("done").hidden = true; resetRoom();
+  $("workTitle").textContent = "Working"; $("summary").textContent = "This takes a few seconds per person.";
+  try {
+    const proof = [...document.querySelectorAll("#facts input:checked")].map((i) => i.value);
+    const response = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ icp: readIcp(), offer: $("offer").value, proof, scoring: readScoring(), source: $("source").value, findEmails: $("findEmails").checked && $("source").value !== "sample" }) });
+    if (!response.ok) throw new Error((await response.json()).error);
+    goTo("work");
+    const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+    let rest = "";
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break;
+      const lines = (rest + value).split("\n"); rest = lines.pop();
+      for (const line of lines) {
+        const message = JSON.parse(line);
+        if (message.log) { sortMail(message.log); $("log").append(`${message.log}\n`); $("log").scrollTop = $("log").scrollHeight; }
+        if (message.done) { await settled(); drawDone(message.done); }
+        if (message.error) throw new Error(message.error);
+      }
+    }
+  } catch (error) { $("work").hidden = true; showError("runError", error.message); $("runError").scrollIntoView({ block: "center" }); }
+  $("run").disabled = false; loadStatus();
+};
+
+function drawDone({ id, total, ready, below, held }) {
+  $("workTitle").textContent = ready === 1 ? "1 email is ready" : `${ready} emails are ready`;
+  $("summary").textContent = "Read each one before you send it yourself.";
+  $("doneText").textContent = `${total} accounts looked at. ${below} scored too low.${held ? ` ${held} passed, but the email needs your edit.` : ""}`;
+  $("openDash").href = `/runs/${id}/dashboard.html`; $("openDoc").href = `/runs/${id}/results.docx`;
+  $("done").hidden = false; document.querySelectorAll(".station").forEach((s) => s.classList.remove("active")); $("done").scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+}
+async function loadStatus() {
+  state = await api("/api/status");
+  $("account").textContent = state.demo ? "Demo mode: made-up companies and prewritten answers. No keys needed."
+    : `${state.clay ? `Clay connected (${state.free ? "free" : "paid"} plan)` : "Clay not connected"}. ${state.hubspot ? "HubSpot connected, so existing customers are skipped" : "HubSpot not connected"}.`;
+  $("count").hidden = !state.clay; $("emailBox").hidden = !state.clay;
+  $("past").hidden = !state.runs.length;
+  $("past").querySelector("ul").replaceChildren(...state.runs.map((id) => {
+    const [y, m, d, h, min] = id.split("-").map(Number), item = el("li");
+    item.append(el("a", new Date(Date.UTC(y, m - 1, d, h, min)).toLocaleString([], { dateStyle: "long", timeStyle: "short" }), { href: `/runs/${id}/dashboard.html`, target: "_blank" })); return item;
+  }));
+  const options = [];
+  if (state.clay) options.push(["new", "Clay: find new people"]);
+  if (state.clay && state.saved) options.push(["saved", `Clay: the ${state.saved} people already saved`]);
+  options.push(["sample", "Sample companies, for testing"]);
+  const chosen = $("source").value;
+  $("source").replaceChildren(...options.map(([value, text]) => el("option", text, { value })));
+  if (options.some(([v]) => v === chosen)) $("source").value = chosen;
+}
+// The example letter beside the settings, so you can see what a change does
+function drawPreview() {
+  const proof = document.querySelector("#facts input:checked")?.value, title = $("f-titles")?.value.split(",")[0].trim() || "your buyer";
+  $("exTo").textContent = title; $("exOffer").textContent = $("offer").value.trim() || "Your offer goes here.";
+  $("exProof").textContent = proof ? ` ${proof.replace(/[.]?$/, ".")}` : "";
+  $("exSignal").textContent = `I saw you started as ${title}.`;
+}
+$("review").addEventListener("input", drawPreview);
+
+const tabs = [...document.querySelectorAll("[role=tab]")];
+function openTab(name) {
+  for (const tab of tabs) { const on = tab.dataset.tab === name; tab.setAttribute("aria-selected", on); tab.tabIndex = on ? 0 : -1; $(`tab-${tab.dataset.tab}`).hidden = !on; }
+}
+tabs.forEach((tab, i) => {
+  tab.onclick = () => openTab(tab.dataset.tab);
+  tab.onkeydown = (e) => { const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return; const next = tabs[(i + step + tabs.length) % tabs.length]; openTab(next.dataset.tab); next.focus(); };
+});
+
+// The stamp fills in once there's a scoring model
+function drawStamp() {
+  const has = $("scoringText").value.trim() || files.scoringFiles.length;
+  $("slot").classList.toggle("on", Boolean(has)); $("slotText").textContent = has ? "Your model" : "We'll suggest one";
+}
+$("scoringText").oninput = drawStamp;
+$("example").onclick = () => {
+  $("icpText").value = "New VPs and Heads of Sales, in their first 3 months, at US software companies with 20 to 200 people. Best if they're hiring SDRs. Skip homebuilders and investment firms.";
+  $("offerText").value = "Cold Open is phone training for new sales reps, taught by working improv comedians. In a pilot with 24 new SDRs at three software companies, the average time to a first booked meeting fell from 19 days to 11 days.";
+  $("scoringText").value = "Hiring SDRs 40, new sales leader 30. Software company 30, agency 15. Signal under 30 days old 30, older 10. Needs 60 to pass.";
+  drawStamp(); $("understand").focus();
+};
+
+// The sorting room. Each envelope is a real account, moved by the agents' own progress messages
+const nextStop = { CLEARED: "research", MAPPED: "research", RESEARCHED: "score", SCORED: "email", ENRICHED: "write", DRAFTED: "check", READY: "READY", HELD: "HELD", BELOW: "BELOW", SKIPPED: "SKIPPED" };
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = (ms) => new Promise((done) => setTimeout(done, calm ? 0 : ms));
+let mail = new Map(), queue = Promise.resolve();
+const settled = () => queue;
+
+function resetRoom() {
+  mail = new Map(); queue = Promise.resolve();
+  document.querySelectorAll(".bin").forEach((b) => b.replaceChildren());
+  document.querySelectorAll(".tray b").forEach((b) => (b.textContent = "0"));
+  $("arrivals").textContent = "Opening the mail";
+}
+function move(item, stop) {
+  const from = item.isConnected ? item.getBoundingClientRect() : null;
+  document.querySelector(`[data-stop="${stop}"] .bin`).append(item);
+  document.querySelectorAll(".station").forEach((s) => s.classList.toggle("active", s.dataset.stop === stop));
+  document.querySelectorAll(".tray").forEach((t) => (t.querySelector("b").textContent = t.querySelectorAll(".mini").length));
+  if (calm) return;
+  const to = item.getBoundingClientRect(), dx = from ? from.left - to.left : -60, dy = from ? from.top - to.top : 0;
+  item.animate([{ transform: `translate(${dx}px,${dy}px) rotate(-3deg)`, opacity: from ? 1 : 0 }, { transform: `translate(${dx / 2}px,${dy / 2 - 14}px) rotate(2deg)`, opacity: 1 }, { transform: "none" }], { duration: 420, easing: "cubic-bezier(.3,.7,.3,1)" });
+}
+function sortMail(line) {
+  queue = queue.then(async () => {
+    const found = line.match(/^Scout: (\d+) found, (\d+) added/);
+    if (found) { $("arrivals").textContent = `${found[1]} signals came in, ${found[2]} new`; return; }
+    const back = line.match(/^([^|]+)\|.* \| sent back: (.*)/), step = line.match(/^([^|]+)\|[^|]+\|[^|]+ \| (\w+): (\w+) -> (\w+)/);
+    if (back) { const item = mail.get(back[1]); if (item) { item.classList.add("again"); item.title = `Sent back to the writer: ${back[2]}`; await wait(350); } return; }
+    if (!step) return;
+    const domain = step[1], stop = nextStop[step[4]];
+    if (!mail.has(domain)) {
+      const item = el("div", domain.replace(/\.(example|com|io|ai|co|net|org)$/, ""), { className: "mini" });
+      mail.set(domain, item); move(item, "crm"); await wait(200);
+    }
+    if (stop && mail.get(domain).closest("[data-stop]").dataset.stop !== stop) { move(mail.get(domain), stop); await wait(240); }
+  });
+}
+drawStamp();
+loadStatus();
+</script>
+</body>
+</html>
